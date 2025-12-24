@@ -155,3 +155,13 @@ resource "aws_autoscaling_group" "app_asg" {
     create_before_destroy = true
   }
 }
+
+# Add ALB resource definition
+resource "aws_ssm_parameter" "alb_dns_name" {
+  name        = "/${var.name}/alb/dns_name"
+  description = "Application Load Balancer DNS endpoint"
+  type        = "String"
+  value       = aws_lb.app_lb.dns_name
+
+  tags = local.tags
+}
