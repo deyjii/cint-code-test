@@ -87,6 +87,48 @@ ssh -i my-key.pem ec2-user@<your-instance-private-ip>
 ```
 
 Note: The key is only stored in the encrypted Secrets Manager and Terraform state - it's not saved locally by default.
+---
+
+# How Would Future Applications Obtain The Load Balancer's DNS name
+
+## SSM Parameter Store (Runtime Access)
+Store the DNS name in Parameter Store for applications to retrieve at runtime.
+
+### First, add to your Terraform:
+```hcl
+# In your Terraform configuration (e.g., outputs.tf or main.tf)
+resource "aws_ssm_parameter" "alb_endpoint" {
+  name        = "/${var.environment}/app/alb/dns_name"
+  description = "Load Balancer DNS endpoint"
+  type        = "String"
+  value       = aws_lb.app_lb.dns_name
+  
+  tags = {
+    ManagedBy = "terraform"
+  }
+}
+```
+
+### Then your application retrieves it:
+```python
+# Python example
+import boto3
+
+client = boto3.client('ssm')
+response = client.get_parameter(Name='/production/app/alb/dns_name')
+endpoint = response['Parameter']['Value']
+# Use endpoint in your application
+```
+
+### **Required IAM Permission:**
+Your application orchestrator needs this in its IAM role:
+```json
+{
+  "Effect": "Allow",
+  "Action": "ssm:GetParameter",
+  "Resource": "arn:aws:ssm:*:*:parameter/production/app/alb/dns_name"
+}
+```
 
 ---
 
