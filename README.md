@@ -1,0 +1,168 @@
+# Infrastructure deployment exercise
+
+## Current file structure
+├── main.tf                       # Providers and core configuration
+├── variables.tf                  # All input variables
+├── locals.tf                     # Common tags and shared values
+├── data.tf                       # Data sources 
+│
+├── network.tf                    # VPC, subnets, NAT, IGW, routing tables
+├── ec2.tf                        # ALB, security groups, launch template, Auto Scaling Group
+├── rds.tf                        # RDS security group, subnet group, MySQL instance
+├── secrets.tf                    # SSH key and RDS password in AWS Secrets Manager
+├── iam.tf                        # IAM roles and instance profiles
+├── vpc-flow-logs.tf              # VPC Flow Logs configured for S3
+│
+├── backend/                      # Remote backend state setup
+│   ├── create-backend.tf         # Creates S3 bucket and DynamoDB table
+│   └── output.tf                 # Outputs backend resource names
+│
+├── user-data/                    # EC2 instance bootstrap
+│   ├── script.sh.tpl             # User data script template
+│   └── index.html.tpl            # HTML template for the web server
+│
+├── images/                       # Architecture diagrams
+│   └── diagram.png               # Infrastructure diagram
+│
+├── .gitignore                    # Excludes state files and secrets
+└── README.md                     # ReadMe file
+
+# Deployment Steps
+## 1. Create the Remote Backend
+Before deploying the main infrastructure, you must create the secure remote backend for Terraform state.
+
+### Navigate to the backend directory and initialize
+`cd backend/`
+`terraform init`
+`terraform apply`
+### Note the outputs: state_bucket_name and lock_table_name
+
+## 2. Configure the Main Terraform Backend
+Update the backend block in main.tf with the bucket and DynamoDB table names generated in the previous step.
+
+## 3. Deploy the Main Infrastructure
+
+### Return to the root directory and initialize with the new backend
+`cd ..`
+`terraform init`
+
+### Review the execution plan
+`terraform plan`
+
+### Apply the configuration to create all resources
+`terraform apply`
+
+
+
+# SSH Key Access
+The SSH private key for EC2 instance access is automatically generated and securely stored in AWS Secrets Manager.
+
+### Where to Find It:
+Secret Name: ${var.name}-ssh-key1 (e.g., myapp-ssh-key1)
+Location: AWS Secrets Manager in your AWS console
+
+## How to Use It:
+1. Retrieve the key from Secrets Manager:
+`aws secretsmanager get-secret-value --secret-id "myapp-ssh-key1" \`
+`  --query SecretString --output text > my-key.pem`
+
+2. Set proper permissions:
+`chmod 400 my-key.pem`
+
+3. SSH to your EC2 instances:
+`ssh -i my-key.pem ec2-user@<your-instance-private-ip>`
+
+Note: The key is only stored in the encrypted Secrets Manager and Terraform state - it's not saved locally by default.
+
+---
+
+# Assumptions
+1. Account level EBS encryption is turned on.
+2. The focus is on functionality and not production grade redundancies.
+3. The user and/or tester has administrator access to the AWS console where this will be deployed.
+4. Basic network isolation (VPC, subnets, security groups) provides sufficient security for this exercise.
+5. The infrastructure is temporary and will be destroyed after testing, so persistent data backups and long-term logging are not required.
+6. There are no conflicting pre-existing S3 bucket that would block creation.
+7. There are no AWS Config rules or compliance requirements that will flag the lack of SSL/TLS on the ALB.
+
+---
+
+# Production CD Pipeline Considerations
+
+These are the production-ready considerations for building a secure, reliable, and observable Continuous Delivery pipeline on AWS.
+
+## 1. HTTPS and Certificates for the ALB
+- Replace HTTP with HTTPS on the Application Load Balancer
+- Use AWS Certificate Manager (ACM) to provision and manage TLS/SSL certificates
+- Configure HTTPS listeners and redirect HTTP → HTTPS to enforce encryption
+
+
+
+## 2. Domain Join for EC2 Instances
+- Join EC2 instances to a domain using Active Directory or AWS Directory Service
+- Replace SSH key authentication with domain-based authentication
+- Centralize identity and access control for operational consistency and security
+
+
+
+## 3. Backup and Snapshot Policies
+- **RDS Database**
+  - Enable automated backups
+  - Set retention to 35 days
+- **EBS Volumes**
+  - Schedule automated periodic snapshots for critical volumes
+- **Disaster Recovery**
+  - Implement cross-region replication for mission-critical systems
+
+
+
+## 4. Observability and Monitoring
+- **Functional Availability**
+  - Route 53 health checks
+  - CloudWatch alarms
+- **Security Monitoring**
+  - VPC Flow Logs
+  - GuardDuty
+  - AWS Security Hub
+- **Performance Monitoring**
+  - CloudWatch metrics for ALB, EC2, and RDS
+
+
+
+## 5. Quality Gates in the Pipeline
+```bash
+Pipeline Stages:
+1. Validate          → terraform validate
+2. Plan              → terraform plan -out=tfplan
+3. Security Scan     → tfsec / checkov
+4. Compliance Check  → OPA policies
+5. Apply to Staging  → Auto-deploy
+6. Manual Approval   → Required for production
+7. Apply to Prod     → terraform apply tfplan
+8. Post-Deploy       → Health checks & smoke tests
+```
+## 6. Modular Terraform Structure
+modules/
+├── networking/
+├── compute/
+├── database/
+├── security/
+└── monitoring/
+
+environments/
+├── dev/
+├── staging/
+└── prod/
+
+## 7. Secrets Management and CD Permissions
+
+- Store sensitive pipeline credentials securely using CI/CD secret stores
+- Assign least-privilege IAM roles for deployment processes
+- Allow pipeline IAM role access to:
+- AWS Secrets Manager for deployment variables
+- S3 and DynamoDB for Terraform state backend
+
+## 8. Safe Production Promotion
+
+- Use immutable tfplan artifacts carried from approval stage to production
+- Schedule production deployments within defined maintenance windows
