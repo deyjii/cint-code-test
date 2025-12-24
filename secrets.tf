@@ -9,7 +9,7 @@ resource "aws_key_pair" "generated_key" {
 }
 
 resource "aws_secretsmanager_secret" "ssh_private_key" {
-  name = "${var.name}-ssh-key1"
+  name = "${var.name}-ssh-key"
 }
 
 resource "aws_secretsmanager_secret_version" "ssh_private_key" {
@@ -18,7 +18,7 @@ resource "aws_secretsmanager_secret_version" "ssh_private_key" {
 }
 
 resource "aws_secretsmanager_secret" "db_password" {
-  name = "${var.name}/db-password1"
+  name = "${var.name}/db-password"
 }
 
 resource "random_password" "db_password" {

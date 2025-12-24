@@ -1,40 +1,42 @@
 # Infrastructure deployment exercise
 
 ## Current file structure
-├── main.tf                       # Providers and core configuration
-├── variables.tf                  # All input variables
-├── locals.tf                     # Common tags and shared values
-├── data.tf                       # Data sources 
-│
-├── network.tf                    # VPC, subnets, NAT, IGW, routing tables
-├── ec2.tf                        # ALB, security groups, launch template, Auto Scaling Group
-├── rds.tf                        # RDS security group, subnet group, MySQL instance
-├── secrets.tf                    # SSH key and RDS password in AWS Secrets Manager
-├── iam.tf                        # IAM roles and instance profiles
-├── vpc-flow-logs.tf              # VPC Flow Logs configured for S3
-│
-├── backend/                      # Remote backend state setup
-│   ├── create-backend.tf         # Creates S3 bucket and DynamoDB table
-│   └── output.tf                 # Outputs backend resource names
-│
-├── user-data/                    # EC2 instance bootstrap
-│   ├── script.sh.tpl             # User data script template
-│   └── index.html.tpl            # HTML template for the web server
-│
-├── images/                       # Architecture diagrams
-│   └── diagram.png               # Infrastructure diagram
-│
-├── .gitignore                    # Excludes state files and secrets
-└── README.md                     # ReadMe file
+├── main.tf                       # Providers and core configuration<br>
+├── variables.tf                  # All input variables<br>
+├── locals.tf                     # Common tags and shared values<br>
+├── data.tf                       # Data sources <br>
+│<br>
+├── network.tf                    # VPC, subnets, NAT, IGW, routing tables<br>
+├── ec2.tf                        # ALB, security groups, launch template, Auto Scaling Group<br>
+├── rds.tf                        # RDS security group, subnet group, MySQL instance<br>
+├── secrets.tf                    # SSH key and RDS password in AWS Secrets Manager<br>
+├── iam.tf                        # IAM roles and instance profiles<br>
+├── vpc-flow-logs.tf              # VPC Flow Logs configured for S3<br>
+│<br>
+├── backend/                      # Remote backend state setup<br>
+│   ├── create-backend.tf         # Creates S3 bucket and DynamoDB table<br>
+│   └── output.tf                 # Outputs backend resource names<br>
+│<br>
+├── user-data/                    # EC2 instance bootstrap<br>
+│   ├── script.sh.tpl             # User data script template<br>
+│   └── index.html.tpl            # HTML template for the web server<br>
+│<br>
+├── images/                       # Architecture diagrams<br>
+│   └── diagram.png               # Infrastructure diagram<br>
+│<br>
+├── .gitignore                    # Excludes state files and secrets<br>
+└── README.md                     # ReadMe file<br>
 
 # Deployment Steps
 ## 1. Create the Remote Backend
 Before deploying the main infrastructure, you must create the secure remote backend for Terraform state.
 
 ### Navigate to the backend directory and initialize
-`cd backend/`
-`terraform init`
-`terraform apply`
+```bash
+cd backend/
+terraform init
+terraform apply
+```
 ### Note the outputs: state_bucket_name and lock_table_name
 
 ## 2. Configure the Main Terraform Backend
@@ -43,14 +45,20 @@ Update the backend block in main.tf with the bucket and DynamoDB table names gen
 ## 3. Deploy the Main Infrastructure
 
 ### Return to the root directory and initialize with the new backend
-`cd ..`
-`terraform init`
+```bash
+cd ..
+terraform init
+```
 
 ### Review the execution plan
-`terraform plan`
+```bash
+terraform plan
+```
 
 ### Apply the configuration to create all resources
-`terraform apply`
+```bash
+terraform apply
+```
 
 
 
@@ -63,14 +71,20 @@ Location: AWS Secrets Manager in your AWS console
 
 ## How to Use It:
 1. Retrieve the key from Secrets Manager:
-`aws secretsmanager get-secret-value --secret-id "myapp-ssh-key1" \`
-`  --query SecretString --output text > my-key.pem`
+```bash
+aws secretsmanager get-secret-value --secret-id "myapp-ssh-key1" \
+  --query SecretString --output text > my-key.pem
+  ```
 
 2. Set proper permissions:
-`chmod 400 my-key.pem`
+```bash
+chmod 400 my-key.pem
+```
 
 3. SSH to your EC2 instances:
-`ssh -i my-key.pem ec2-user@<your-instance-private-ip>`
+```bash
+ssh -i my-key.pem ec2-user@<your-instance-private-ip>
+```
 
 Note: The key is only stored in the encrypted Secrets Manager and Terraform state - it's not saved locally by default.
 
@@ -130,7 +144,6 @@ These are the production-ready considerations for building a secure, reliable, a
 
 
 ## 5. Quality Gates in the Pipeline
-```bash
 Pipeline Stages:
 1. Validate          → terraform validate
 2. Plan              → terraform plan -out=tfplan
@@ -140,19 +153,19 @@ Pipeline Stages:
 6. Manual Approval   → Required for production
 7. Apply to Prod     → terraform apply tfplan
 8. Post-Deploy       → Health checks & smoke tests
-```
-## 6. Modular Terraform Structure
-modules/
-├── networking/
-├── compute/
-├── database/
-├── security/
-└── monitoring/
 
-environments/
-├── dev/
-├── staging/
-└── prod/
+## 6. Modular Terraform Structure
+modules/<br>
+├── networking/<br>
+├── compute/<br>
+├── database/<br>
+├── security/<br>
+└── monitoring/<br>
+<br>
+environments/<br>
+├── dev/<br>
+├── staging/<br>
+└── prod/<br>
 
 ## 7. Secrets Management and CD Permissions
 
