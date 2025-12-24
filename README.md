@@ -86,7 +86,7 @@ chmod 400 my-key.pem
 ssh -i my-key.pem ec2-user@<your-instance-private-ip>
 ```
 
-Note: The key is only stored in the encrypted Secrets Manager and Terraform state - it's not saved locally by default.
+Note: The key is only stored in the encrypted Secrets Manager and Terraform state.
 ---
 
 # How Would Future Applications Obtain The Load Balancer's DNS name
